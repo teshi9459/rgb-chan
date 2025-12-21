@@ -6,8 +6,14 @@ import {
   REST,
   Routes,
   MessageFlags,
+  EmbedBuilder,
+  ActionRowBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ComponentType,
 } from "discord.js";
 import { config } from "dotenv";
+import { createCanvas } from "canvas";
 
 config();
 
@@ -40,6 +46,26 @@ function validateHexColor(hex) {
   }
 
   return parseInt(hex, 16);
+}
+
+// Hilfsfunktion: Generiere Farb-Vorschau PNG
+async function generateColorPreview(username, hexColor) {
+  const canvas = createCanvas(600, 120);
+  const ctx = canvas.getContext("2d");
+
+  // Discord-Grau Hintergrund (#2b2d31 ist das Discord Dark Theme Grau)
+  ctx.fillStyle = "#2b2d31";
+  ctx.fillRect(0, 0, 600, 120);
+
+  // Username in der gewählten Farbe
+  ctx.fillStyle = hexColor;
+  ctx.font = "600 52px 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(username, 300, 60);
+
+  // Gib PNG Buffer zurück
+  return canvas.toBuffer("image/png");
 }
 
 // Hilfsfunktion: Finde oder erstelle Rolle
@@ -108,37 +134,105 @@ client.on("interactionCreate", async (interaction) => {
       }
 
       const member = interaction.member;
-      const role = await getOrCreateUserRole(interaction.guild, member);
-
-      // Aktualisiere Rollenfarbe
       const hexColor = `#${hexInput.replace("#", "")}`;
-      await role.edit(
-        {
-          colors: {
-            primaryColor: hexColor,
-          },
-        },
-        {
-          reason: `Farbänderung durch ${member.user.username}`,
-        }
+
+      // Generiere Vorschau-Bild
+      const previewImage = await generateColorPreview(
+        member.user.username,
+        hexColor
       );
 
-      // Füge Rolle dem Nutzer hinzu, falls noch nicht vorhanden
-      if (!member.roles.cache.has(role.id)) {
-        await member.roles.add(role);
-      }
+      // Erstelle Embed mit Vorschau
+      const embed = new EmbedBuilder()
+        .setColor(colorValue)
+        .setTitle("🎨 Farb-Vorschau")
+        .setDescription(
+          `Möchtest du deine Rolle auf **${hexColor.toUpperCase()}** ändern?`
+        )
+        .setImage("attachment://preview.png")
+        .setTimestamp();
 
-      // Stelle sicher, dass die Rolle unter der Bot-Rolle ist
-      const botHighestRole = botMember.roles.highest;
-      if (role.position >= botHighestRole.position) {
-        await role.setPosition(botHighestRole.position - 1);
-      }
+      // Erstelle Bestätigungs-Buttons
+      const row = new ActionRowBuilder().addComponents(
+        new ButtonBuilder()
+          .setCustomId(`confirm_${interaction.user.id}`)
+          .setLabel("Bestätigen")
+          .setStyle(ButtonStyle.Success),
+        new ButtonBuilder()
+          .setCustomId(`cancel_${interaction.user.id}`)
+          .setLabel("Abbrechen")
+          .setStyle(ButtonStyle.Danger)
+      );
 
-      await interaction.editReply({
-        content: `✅ Deine Farbroller **${role.name}** wurde auf \`#${hexInput
-          .replace("#", "")
-          .toUpperCase()}\` gesetzt!`,
+      // Sende Vorschau mit Buttons
+      const message = await interaction.editReply({
+        embeds: [embed],
+        components: [row],
+        files: [{ attachment: previewImage, name: "preview.png" }],
       });
+
+      try {
+        // Warte auf Button-Klick (30 Sekunden Timeout)
+        const buttonInteraction = await message.awaitMessageComponent({
+          componentType: ComponentType.Button,
+          filter: (i) => i.user.id === interaction.user.id,
+          time: 30000,
+        });
+
+        if (buttonInteraction.customId === `confirm_${interaction.user.id}`) {
+          // Bestätigt - Farbe ändern
+          await buttonInteraction.deferUpdate();
+
+          const role = await getOrCreateUserRole(interaction.guild, member);
+
+          // Aktualisiere Rollenfarbe
+          await role.edit(
+            {
+              colors: {
+                primaryColor: hexColor,
+              },
+            },
+            {
+              reason: `Farbänderung durch ${member.user.username}`,
+            }
+          );
+
+          // Füge Rolle dem Nutzer hinzu, falls noch nicht vorhanden
+          if (!member.roles.cache.has(role.id)) {
+            await member.roles.add(role);
+          }
+
+          // Stelle sicher, dass die Rolle unter der Bot-Rolle ist
+          const botHighestRole = botMember.roles.highest;
+          if (role.position >= botHighestRole.position) {
+            await role.setPosition(botHighestRole.position - 1);
+          }
+
+          await interaction.editReply({
+            content: `✅ Deine Farbrolle **${role.name}** wurde auf \`${hexColor.toUpperCase()}\` gesetzt!`,
+            embeds: [],
+            components: [],
+            files: [],
+          });
+        } else {
+          // Abgebrochen
+          await buttonInteraction.deferUpdate();
+          await interaction.editReply({
+            content: "❌ Farbänderung abgebrochen.",
+            embeds: [],
+            components: [],
+            files: [],
+          });
+        }
+      } catch (error) {
+        // Timeout
+        await interaction.editReply({
+          content: "⏱️ Bestätigung abgelaufen. Bitte versuche es erneut.",
+          embeds: [],
+          components: [],
+          files: [],
+        });
+      }
     } catch (error) {
       console.error("Fehler beim Verarbeiten des Commands:", error);
 
