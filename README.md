@@ -31,6 +31,27 @@ Ein Discord Bot, der jedem User eine personalisierte Farbrolle erstellt und verw
 
 ### 3. Projekt einrichten
 
+#### Option A: Mit Docker (Empfohlen)
+
+```bash
+# .env Datei erstellen
+cp .env.example .env
+
+# Token in .env eintragen
+# DISCORD_TOKEN=dein_bot_token_hier
+
+# Bot mit Docker Compose starten
+docker-compose up -d
+
+# Logs anzeigen
+docker-compose logs -f
+
+# Bot stoppen
+docker-compose down
+```
+
+#### Option B: Ohne Docker
+
 ```bash
 # Dependencies installieren
 npm install
@@ -44,11 +65,20 @@ cp .env.example .env
 
 ### 4. Bot starten
 
+#### Mit Docker
+
+```bash
+docker-compose up -d
+```
+
+#### Ohne Docker
+
 ```bash
 npm start
 ```
 
 Für Entwicklung mit Auto-Reload:
+
 ```bash
 npm run dev
 ```
@@ -68,10 +98,30 @@ npm run dev
 
 ## Beispiele
 
-```
+```bash
 /changecolor hex:#FF0000  → Rote Farbe
 /changecolor hex:00FF00   → Grüne Farbe
 /changecolor hex:#3498db  → Blaue Farbe
+```
+
+## Docker Commands
+
+```bash
+# Bot starten
+docker-compose up -d
+
+# Logs live anzeigen
+docker-compose logs -f rgb-chan-bot
+
+# Bot neustarten
+docker-compose restart
+
+# Bot stoppen
+docker-compose down
+
+# Image neu bauen nach Code-Änderungen
+docker-compose build
+docker-compose up -d
 ```
 
 ## Technologie
@@ -79,3 +129,5 @@ npm run dev
 - Node.js
 - discord.js v14
 - ES Modules
+- Canvas (für Bild-Generierung)
+- Docker & Docker Compose
