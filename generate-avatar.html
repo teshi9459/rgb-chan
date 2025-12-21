@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RGB-Chan Avatar Generator</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background: #2c2f33;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            border-radius: 50%;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        button {
+            margin-top: 20px;
+            padding: 12px 24px;
+            background: #7289da;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #677bc4;
+        }
+        h1 {
+            color: white;
+            margin-bottom: 30px;
+        }
+    </style>
+</head>
+<body>
+    <h1>RGB-Chan Avatar Generator</h1>
+    <canvas id="avatar" width="512" height="512"></canvas>
+    <button onclick="downloadAvatar()">Avatar herunterladen</button>
+
+    <script>
+        const canvas = document.getElementById('avatar');
+        const ctx = canvas.getContext('2d');
+        const width = canvas.width;
+        const height = canvas.height;
+
+        // Hintergrund mit Gradient
+        const bgGradient = ctx.createLinearGradient(0, 0, width, height);
+        bgGradient.addColorStop(0, '#2c2f33');
+        bgGradient.addColorStop(1, '#23272a');
+        ctx.fillStyle = bgGradient;
+        ctx.fillRect(0, 0, width, height);
+
+        // Zeichne RGB Kreise (überlappend)
+        function drawCircle(x, y, radius, color, alpha) {
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        const centerX = width / 2;
+        const centerY = height / 2;
+        const radius = 120;
+        const offset = 60;
+
+        // RGB Kreise mit Blend-Mode für Überlappung
+        ctx.globalCompositeOperation = 'screen';
+
+        // Rot
+        drawCircle(centerX - offset, centerY + offset * 0.5, radius, '#FF0040', 0.7);
+
+        // Grün
+        drawCircle(centerX + offset, centerY + offset * 0.5, radius, '#00FF80', 0.7);
+
+        // Blau
+        drawCircle(centerX, centerY - offset * 0.7, radius, '#0080FF', 0.7);
+
+        ctx.globalCompositeOperation = 'source-over';
+
+        // Zeichne stilisiertes Chan-Gesicht
+        ctx.globalAlpha = 1.0;
+
+        // Augen
+        const eyeY = centerY - 20;
+        const eyeSpacing = 50;
+
+        // Linkes Auge
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.ellipse(centerX - eyeSpacing, eyeY, 25, 35, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Rechtes Auge
+        ctx.beginPath();
+        ctx.ellipse(centerX + eyeSpacing, eyeY, 25, 35, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pupillen mit RGB Gradient
+        const pupilGradientL = ctx.createRadialGradient(centerX - eyeSpacing, eyeY, 0, centerX - eyeSpacing, eyeY, 15);
+        pupilGradientL.addColorStop(0, '#FF0080');
+        pupilGradientL.addColorStop(0.5, '#00FFFF');
+        pupilGradientL.addColorStop(1, '#0000FF');
+
+        ctx.fillStyle = pupilGradientL;
+        ctx.beginPath();
+        ctx.arc(centerX - eyeSpacing, eyeY, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        const pupilGradientR = ctx.createRadialGradient(centerX + eyeSpacing, eyeY, 0, centerX + eyeSpacing, eyeY, 15);
+        pupilGradientR.addColorStop(0, '#00FF80');
+        pupilGradientR.addColorStop(0.5, '#FF00FF');
+        pupilGradientR.addColorStop(1, '#FFFF00');
+
+        ctx.fillStyle = pupilGradientR;
+        ctx.beginPath();
+        ctx.arc(centerX + eyeSpacing, eyeY, 15, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lichtreflexe in den Augen
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+        ctx.beginPath();
+        ctx.arc(centerX - eyeSpacing - 5, eyeY - 5, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(centerX + eyeSpacing - 5, eyeY - 5, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Mund (süßes Lächeln)
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(centerX, centerY + 30, 40, 0.2, Math.PI - 0.2);
+        ctx.stroke();
+
+        // RGB Text
+        ctx.font = 'bold 60px Arial';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const gradient = ctx.createLinearGradient(centerX - 60, height - 80, centerX + 60, height - 80);
+        gradient.addColorStop(0, '#FF0040');
+        gradient.addColorStop(0.5, '#00FF80');
+        gradient.addColorStop(1, '#0080FF');
+
+        ctx.fillStyle = gradient;
+        ctx.fillText('RGB', centerX, height - 80);
+
+        // Outline für Text
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.strokeText('RGB', centerX, height - 80);
+
+        // Glitzer-Effekte
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        for (let i = 0; i < 30; i++) {
+            const x = Math.random() * width;
+            const y = Math.random() * height;
+            const size = Math.random() * 3 + 1;
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function downloadAvatar() {
+            const link = document.createElement('a');
+            link.download = 'rgb-chan-avatar.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+    </script>
+</body>
+</html>
