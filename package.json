@@ -1,0 +1,23 @@
+{
+  "name": "rgb-chan-discord-bot",
+  "version": "1.0.0",
+  "description": "Discord bot for managing personal color roles",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "keywords": [
+    "discord",
+    "bot",
+    "roles",
+    "colors"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "discord.js": "^14.25.1",
+    "dotenv": "^16.4.5"
+  }
+}
