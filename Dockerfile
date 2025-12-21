@@ -1,20 +1,16 @@
-# Node.js 20 Alpine für kleinere Image-Größe
-FROM node:20-alpine
+# Node.js 20 Debian (besser für canvas)
+FROM node:20-slim
 
 # Installiere Build-Dependencies für canvas
-RUN apk add --no-cache \
-    cairo-dev \
-    jpeg-dev \
-    pango-dev \
-    giflib-dev \
-    pixman-dev \
-    pangomm-dev \
-    libjpeg-turbo-dev \
-    freetype-dev \
-    build-base \
-    g++ \
-    make \
-    python3
+RUN apt-get update && apt-get install -y \
+    build-essential \
+    libcairo2-dev \
+    libpango1.0-dev \
+    libjpeg-dev \
+    libgif-dev \
+    librsvg2-dev \
+    python3 \
+    && rm -rf /var/lib/apt/lists/*
 
 # Arbeitsverzeichnis erstellen
 WORKDIR /app
@@ -23,7 +19,7 @@ WORKDIR /app
 COPY package*.json ./
 
 # Dependencies installieren
-RUN npm ci --only=production
+RUN npm ci --omit=dev
 
 # App-Code kopieren
 COPY . .
